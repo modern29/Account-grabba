@@ -1,15 +1,13 @@
+
 using System;
 using System.Collections.Generic;
+using InnerNet;
 using UnityEngine;
 
 namespace AccountGrabber;
 
 public sealed class TouchOverlay : MonoBehaviour
 {
-    public TouchOverlay(IntPtr ptr) : base(ptr)
-    {
-    }
-
     private enum Kind { Unknown, Steam, Epic, Itch, Mobile }
 
     private sealed class Hit
@@ -46,7 +44,7 @@ public sealed class TouchOverlay : MonoBehaviour
 
     private void Awake()
     {
-        windowFn = new GUI.WindowFunction(DrawWindow);
+        windowFn = DrawWindow;
     }
 
     private void Update()
@@ -55,22 +53,18 @@ public sealed class TouchOverlay : MonoBehaviour
             return;
 
         nextRefresh = Time.unscaledTime + 1f;
-
         Refresh();
     }
 
     private void OnGUI()
     {
         EnsureStyles();
-
         HandleButton();
 
         GUI.Button(button, "AG", buttonStyle);
 
-        if (!open)
-            return;
-
-        window = GUI.Window(0x4C41, window, windowFn, "Account Grabber");
+        if (open)
+            window = GUI.Window(0x4C41, window, windowFn, "Account Grabber");
     }
 
     private void EnsureStyles()
@@ -116,7 +110,6 @@ public sealed class TouchOverlay : MonoBehaviour
                 draggedDistance = 0f;
                 dragOffsetX = e.mousePosition.x - button.x;
                 dragOffsetY = e.mousePosition.y - button.y;
-
                 e.Use();
                 break;
 
@@ -129,14 +122,12 @@ public sealed class TouchOverlay : MonoBehaviour
                 button.x = Mathf.Clamp(
                     e.mousePosition.x - dragOffsetX,
                     0f,
-                    Screen.width - button.width
-                );
+                    Screen.width - button.width);
 
                 button.y = Mathf.Clamp(
                     e.mousePosition.y - dragOffsetY,
                     0f,
-                    Screen.height - button.height
-                );
+                    Screen.height - button.height);
 
                 e.Use();
                 break;
@@ -270,12 +261,10 @@ public sealed class TouchOverlay : MonoBehaviour
             Refresh();
 
         Rect view = new Rect(8f, 50f, 544f, 330f);
+
         Rect content = new Rect(
-            0f,
-            0f,
-            528f,
-            Mathf.Max(360f, hits.Count * 52f)
-        );
+            0f, 0f, 528f,
+            Mathf.Max(360f, hits.Count * 52f));
 
         scroll = GUI.BeginScrollView(view, scroll, content);
 
@@ -286,19 +275,15 @@ public sealed class TouchOverlay : MonoBehaviour
             GUI.Label(
                 new Rect(6f, y, 500f, 18f),
                 $"{hit.Name}  <color=#888888>{hit.Kind}</color>",
-                rowStyle
-            );
+                rowStyle);
 
-            string line;
-
-            if (hit.Url.Length > 0)
-                line = hit.Url;
-            else if (hit.FriendCode.Length > 0)
-                line = "fc " + hit.FriendCode;
-            else if (hit.Puid.Length > 0)
-                line = hit.Puid;
-            else
-                line = "no identity";
+            string line = hit.Url.Length > 0
+                ? hit.Url
+                : hit.FriendCode.Length > 0
+                    ? "fc " + hit.FriendCode
+                    : hit.Puid.Length > 0
+                        ? hit.Puid
+                        : "no identity";
 
             GUI.Label(new Rect(6f, y + 18f, 380f, 16f), line, smallStyle);
 
@@ -315,7 +300,6 @@ public sealed class TouchOverlay : MonoBehaviour
         }
 
         GUI.EndScrollView();
-
         GUI.DragWindow(new Rect(0f, 0f, 544f, 20f));
     }
 }
