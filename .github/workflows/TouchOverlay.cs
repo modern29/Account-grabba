@@ -1,6 +1,6 @@
-
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using InnerNet;
 using UnityEngine;
 
@@ -154,6 +154,44 @@ public sealed class TouchOverlay : MonoBehaviour
             Refresh();
     }
 
+    private static string ReadString(object obj, params string[] names)
+    {
+        if (obj == null)
+            return "";
+
+        Type type = obj.GetType();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.IgnoreCase;
+
+        foreach (string name in names)
+        {
+            PropertyInfo prop = type.GetProperty(name, flags);
+            if (prop != null && prop.GetIndexParameters().Length == 0)
+            {
+                object val = prop.GetValue(obj);
+                if (val != null)
+                {
+                    string s = val.ToString();
+                    if (!string.IsNullOrEmpty(s))
+                        return s;
+                }
+            }
+
+            FieldInfo field = type.GetField(name, flags);
+            if (field != null)
+            {
+                object val = field.GetValue(obj);
+                if (val != null)
+                {
+                    string s = val.ToString();
+                    if (!string.IsNullOrEmpty(s))
+                        return s;
+                }
+            }
+        }
+
+        return "";
+    }
+
     private void Refresh()
     {
         hits.Clear();
@@ -182,23 +220,25 @@ public sealed class TouchOverlay : MonoBehaviour
 
             string name = player.Data.PlayerName ?? "?";
             string platformName = "";
+            string platformEnum = "";
             string accountId = "";
             string friendCode = data.FriendCode ?? "";
-            string puid = data.Puid ?? "";
+            string puid = ReadString(data, "ProductUserId", "Puid");
 
             if (platform != null)
             {
                 platformName = platform.PlatformName ?? "";
-                accountId = platform.AccountId ?? "";
+                platformEnum = ReadString(platform, "Platform");
+                accountId = ReadString(platform, "AccountId", "PlatformId", "XboxPlatformId", "PsnPlatformId");
 
                 if (friendCode.Length == 0)
-                    friendCode = platform.FriendCode ?? "";
+                    friendCode = ReadString(platform, "FriendCode");
 
                 if (puid.Length == 0)
-                    puid = platform.Puid ?? "";
+                    puid = ReadString(platform, "ProductUserId", "Puid");
             }
 
-            string tag = (platformName + "|" + platform).ToLowerInvariant();
+            string tag = (platformName + "|" + platformEnum + "|" + platform).ToLowerInvariant();
 
             Kind kind = Kind.Unknown;
 
